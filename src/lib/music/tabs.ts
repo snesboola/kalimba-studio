@@ -9,7 +9,8 @@
  * - Letter names work too: C4, E5, F#4, Bb4. A bare letter means octave 4.
  * - Every note or rest lasts one beat. Each trailing _ halves it (1_ is an
  *   eighth note, 1__ a sixteenth). A standalone - adds a beat to the note
- *   before it. 0 is a rest.
+ *   before it, and -_ adds half a beat (so "3 -_ 2_" is a dotted rhythm).
+ *   0 is a rest.
  * - Notes in brackets sound together: (1 3 5) or [1 3 5], or (135).
  * - | bar lines and line breaks are only for readability. // starts a comment.
  */
@@ -136,13 +137,15 @@ export function parseTab(source: string, options: ParseOptions): ParseResult {
   };
 
   for (const token of tokenize(source)) {
-    if (token.text === "-") {
+    const hold = /^-(_*)$/.exec(token.text);
+    if (hold) {
       if (lastGroup.length === 0) {
-        issues.push({ token: "-", index: token.index, severity: "error", message: "A - needs a note before it to hold." });
+        issues.push({ token: token.text, index: token.index, severity: "error", message: "A - needs a note before it to hold." });
         continue;
       }
-      for (const n of lastGroup) n.durationBeats += 1;
-      beat += 1;
+      const extra = Math.pow(0.5, hold[1].length);
+      for (const n of lastGroup) n.durationBeats += extra;
+      beat += extra;
       continue;
     }
 
