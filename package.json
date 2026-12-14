@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "analyze": "tsx scripts/analyze-wav.ts",
-    "demo-wav": "tsx scripts/make-demo-wav.ts"
+    "demo-wav": "tsx scripts/make-demo-wav.ts",
+    "icons": "tsx scripts/make-icons.ts"
   },
   "dependencies": {
     "next": "16.5.1",
