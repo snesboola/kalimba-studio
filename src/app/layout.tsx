@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { AppNav } from "@/components/AppNav";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { withBase } from "@/lib/basePath";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Kalimba Studio", template: "%s · Kalimba Studio" },
   description: "Learn the kalimba with falling notes that listen to your real instrument.",
   applicationName: "Kalimba Studio",
+  // A plain file with relative URLs, so it works at the domain root and
+  // under the GitHub Pages sub-path alike.
+  manifest: withBase("/manifest.webmanifest"),
   appleWebApp: { capable: true, title: "Kalimba", statusBarStyle: "black-translucent" },
 };
 

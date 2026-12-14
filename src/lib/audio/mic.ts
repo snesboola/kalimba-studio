@@ -4,6 +4,7 @@
  */
 import { NoteTracker, type TrackerOptions } from "./noteTracker";
 import type { NoteDetection, PitchReading } from "./types";
+import { withBase } from "@/lib/basePath";
 
 export class MicError extends Error {
   constructor(
@@ -78,7 +79,7 @@ export class MicInput {
       throw new MicError("unsupported", "This browser can't process audio in the background. Try a recent Chrome, Edge, Firefox or Safari.");
     }
     if (ctx.state === "suspended") await ctx.resume();
-    await ctx.audioWorklet.addModule("/worklets/frame-tap.js");
+    await ctx.audioWorklet.addModule(withBase("/worklets/frame-tap.js"));
     const source = ctx.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(ctx, "frame-tap", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { batch: 512 } });
     // The worklet has to be pulled by the graph to run; a silent sink does that.

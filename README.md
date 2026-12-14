@@ -8,6 +8,9 @@ mode** the song waits until you play the right note and tells you what to fix ("
 but the target is E."). In **free-flow mode** the song keeps time and gives you a score at the
 end. There is also a tuner with tuning-hammer advice.
 
+**Try it:** https://snesboola.github.io/kalimba-studio/ (works on a phone too; add it to your
+home screen to use it like an app).
+
 ## Run it
 
 ```bash
@@ -16,6 +19,12 @@ npm run dev        # http://localhost:3000
 ```
 
 The microphone needs a secure page: `localhost` works, and so does any `https` address.
+
+## Deploy
+
+Every push to `main` runs `.github/workflows/pages.yml`: tests, types and lint, then a static
+export (`PAGES_BASE_PATH=/kalimba-studio npx next build` writes it to `out/`) that is
+published to GitHub Pages. Repository Settings → Pages → Source must be "GitHub Actions".
 
 ## Scripts
 
