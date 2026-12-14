@@ -12,7 +12,7 @@ the milestones the build follows.
 | Platform | Responsive Next.js web app, installable as a PWA | PRD: phone and computer, no app store. |
 | Rendering of the practice view | HTML Canvas 2D, driven by `requestAnimationFrame` | Dozens of moving notes at 60 fps without React re-rendering every frame. |
 | Audio input | `getUserMedia` → `AudioWorkletNode` (frame tap) → pitch/onset analysis | The worklet runs on the audio thread, so frames are never dropped while the UI animates. |
-| Pitch detection | YIN, restricted to the kalimba's frequency band | Picks the *fundamental* rather than the loudest peak, which is the main failure mode with tine overtones. |
+| Pitch detection | Two detectors. The tuner uses YIN with a low-pass refinement pass. Practice uses an onset detector plus a "which tine got louder" analysis over the instrument's own tines | A single "what is the pitch?" answer is wrong whenever older notes are still ringing, which on a kalimba is almost always. See §6. |
 | Song timing | Note times stored in **beats**, tempo stored once per song | Slowing a song to 50/75/90% changes only the beat→seconds factor, so pitch never changes. |
 | Storage (phases 1–2) | Browser `localStorage` behind a `SongRepository` interface | No account is needed to practise. Supabase replaces the implementation in phase 5 without touching the UI. |
 | Testing | Vitest unit tests on the pure engines, plus an offline analyser that runs the real detector over WAV recordings | The PRD forbids claiming recognition works from a simulated mic. The same code that runs in the browser is run over recorded audio. |
@@ -28,7 +28,7 @@ src/lib/
 src/components/  canvas renderer, transport controls, tuner meter, navigation
 src/app/         routes: home, library, import, practice, tuner, settings, calibrate
 public/worklets/ frame-tap.js (AudioWorkletProcessor, plain JS by necessity)
-scripts/         analyze-wav.ts: run the browser's detection pipeline over a recording
+scripts/         analyze-wav.ts: run the app's detection over a WAV recording and score it
 ```
 
 The **audio recognition engine** (`lib/audio`) and the **visual practice engine**
@@ -120,12 +120,13 @@ audio engine.
 
 | Risk | Mitigation in this build | What still needs real-world testing |
 | --- | --- | --- |
-| **Harmonics mistaken for the note.** Tines have strong, inharmonic overtones. | YIN finds the period of the waveform, not the loudest FFT bin, and is limited to ~200–1500 Hz so a high overtone can't win. Tests use synthetic tones with a loud inharmonic partial. | Very bright or buzzy tines on cheap instruments. |
-| **Previous note still ringing.** A tine rings for seconds, so in guided mode the last note could be "heard" again as the next one. | The tracker only emits a detection on an **onset** (a sharp energy rise over the decaying envelope). A ringing tine has no new onset, so it can never complete a note. | Very soft plucks over a loud ringing chord. |
+| **Harmonics mistaken for the note.** A tine's second mode sits ≈6.3× above the fundamental (not a harmonic) and is loud at the attack. | Practice detection only scores the instrument's own tine frequencies, all below 1.5 kHz, so the overtone is never a candidate. The tuner's YIN is limited to the same band and re-runs on a copy low-passed at 2× the first estimate, because the inharmonic overtone otherwise pulls YIN up to 70 cents sharp (there is a test showing exactly this). | Very bright or buzzy tines on cheap instruments. |
+| **Previous notes still ringing.** A tine rings for seconds, so the loudest pitch is often an old note. | (1) A note is only reported after an **onset**, measured as a jump in energy above 1.8 kHz, where a fresh pluck's click and overtone live and ringing fundamentals don't, so beating between ringing tines doesn't trigger it. (2) The onset is then resolved by comparing each tine's amplitude 35 ms before vs 35 ms after the attack; the tine that *rose* is the new note. (3) Neighbouring tines a semitone apart leak into each other's measurements and make ringing notes appear to rise, so the measurements are unmixed with the exact leakage matrix of the window (`TineAnalyzer`). (4) The phase change between two consecutive measurements gives each note's exact frequency for the "slightly flat" feedback. | Very soft plucks over a loud ringing chord on a real instrument. |
+| **Score-informed listening.** | The practice engine tells the tracker which notes it expects next; an expected tine that clearly rose wins over a slightly stronger neighbour, the way a teacher listening for one note would hear it. Wrong notes are still reported. | — |
 | **Background noise and clicks.** | Noise-floor gate from calibration, YIN confidence threshold, and pitch must stay stable for a few frames after the onset before a note is reported. Clicks and speech fail the periodicity check. | Noisy rooms, TV in the background. |
 | **The app hearing its own playback** (no headphones). | Pitched playback is off by default while listening (metronome clicks are not periodic, so YIN ignores them). When the user turns on melody playback the mic is opened with browser echo cancellation, and a playback gate rejects detections that match a note the app itself just played. | Phone speakers at full volume. |
 | **Imperfect kalimba tuning.** | Configurable tolerance (default ±40 cents) plus a global tuning offset measured during calibration. | — |
-| **Latency.** | AudioWorklet frames of 512 samples (≈11 ms at 48 kHz), analysis on 2048-sample windows, onset-to-report ≈ 30–50 ms. Free-flow hit window defaults to ±250 ms. | Bluetooth headphones add large output latency (affects free-flow sync, not detection). |
+| **Latency.** | Analysis every ≈10 ms; a note is reported ≈50–60 ms after the pluck and carries its true onset time, so free-flow scoring back-dates it. Free-flow hit window defaults to ±250 ms. The analysis runs at ~200× real time on a laptop core. | Low-end phones; Bluetooth headphones add output latency (affects free-flow sync, not detection). |
 | **Browser limits.** | Mic requires HTTPS and a user gesture; the app explains denied/unsupported states and never starts the mic on page load. Raw-audio constraints (`echoCancellation`, `noiseSuppression`, `autoGainControl` off) because those filters smear tonal attacks. | iOS Safari's audio session quirks. |
 | **OMR quality (phase 3).** | Out of scope for the MVP. Planned as a server-side job (Audiveris → MusicXML → `NoteEvent[]`) because OMR engines are Java/native. | — |
 | **Pinterest access (phase 4).** | Out of scope for the MVP. Only the official API/oEmbed or user-supplied files, never scraping. | — |
