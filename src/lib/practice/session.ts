@@ -155,6 +155,10 @@ export class PracticeSession {
     this.speed = Math.min(1.5, Math.max(0.25, speed));
   }
 
+  setTolerance(cents: number) {
+    this.toleranceCents = cents;
+  }
+
   setLoop(loop: LoopRange | null) {
     this.loop = loop && loop.endBeat > loop.startBeat ? loop : null;
     if (this.loop && (this.beat < this.loop.startBeat - this.leadInBeats || this.beat >= this.loop.endBeat)) this.rewindTo(this.loop.startBeat);
