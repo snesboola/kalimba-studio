@@ -135,7 +135,7 @@ audio engine.
 
 1. **M1 music core**: pitch maths, 17-key layout, tab parser/formatter, unit tests.
 2. **M2 audio engine**: YIN, onset detector, NoteTracker, offline WAV analyser, tests with
-   synthetic and recorded kalimba audio.
+   synthetic kalimba audio. Recorded kalimba audio is still to come (see "Status" below).
 3. **M3 practice engine**: `PracticeSession` guided and free-flow, stats and feedback, tests.
 4. **M4 UI**: app shell, kalimba canvas with falling notes, practice page, manual tab import,
    local library with seed songs, settings, mic permission and calibration flow.
@@ -144,3 +144,20 @@ audio engine.
 
 Phases 3–5 of the PRD (OMR, Pinterest, Supabase-backed library and progress) follow once the
 practice loop has been tried on a real kalimba.
+
+## Status
+
+M1–M6 are built. Everything below the browser is covered by unit tests, including an
+end-to-end test that streams synthetic kalimba audio through `NoteTracker` into a
+`PracticeSession` (`src/lib/practice/pipeline.test.ts`).
+
+What has **not** been verified yet:
+
+- **A real kalimba through a real microphone.** The detection tests use synthesised tines
+  (a decaying fundamental, the clamped-bar overtone at ~6.27×, a pluck click, room noise).
+  That is a good model, not proof. To check it, record a song on your kalimba as a WAV and run
+  `npm run analyze -- recording.wav --expect "1 1 5 5 6 6 5"`, then practise in the app after
+  calibrating in Settings. Whatever is learned there should feed back into the tests as
+  recorded fixtures.
+- **The screens in a browser.** Pages build and serve, but the canvas, microphone flow and
+  tuner have not been driven in a real browser in this environment.

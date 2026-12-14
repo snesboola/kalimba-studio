@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kalimba Studio
 
-## Getting Started
+Learn the kalimba with falling notes that listen to your real instrument.
 
-First, run the development server:
+Notes fall onto a drawing of a 17-key kalimba. The app listens through the microphone and
+works out which tine you plucked, even while earlier notes are still ringing. In **guided
+mode** the song waits until you play the right note and tells you what to fix ("You played D,
+but the target is E."). In **free-flow mode** the song keeps time and gives you a score at the
+end. There is also a tuner with tuning-hammer advice.
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The microphone needs a secure page: `localhost` works, and so does any `https` address.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests (music, audio detection, practice engine, tuner) |
+| `npm run typecheck` | TypeScript |
+| `npm run lint` | ESLint |
+| `npm run build` | Production build |
+| `npm run analyze -- file.wav --expect "1 3 5"` | Runs the app's note detection over a recording and scores it |
+| `npm run demo-wav -- out.wav` | Writes a synthetic kalimba recording to try `analyze` on |
+| `npm run icons` | Redraws the app icons |
 
-## Learn More
+## How it is built
 
-To learn more about Next.js, take a look at the following resources:
+Next.js, React, TypeScript and Tailwind, installable as a PWA. Songs and settings are kept on
+the device for now. The audio engine (`src/lib/audio`) and the practice engine
+(`src/lib/practice`) are plain TypeScript with no browser APIs, so they are unit tested and
+reused by the WAV analyser. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design,
+the detection approach and the risks.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tab format
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+1 1 5 5 | 6 6 5 - | 4 4 3 3 | 2 2 1 -
+```
 
-## Deploy on Vercel
+Numbers 1–7 are scale degrees (1 = middle C). `°` is an octave up, `,` an octave down. Each
+note is a beat, `_` halves it, `-` holds the last note a beat (`-_` half a beat), `(1 3 5)` is a
+chord and `0` a rest. Letter names like `C4` or `F#5` work too.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Roadmap
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Core practice engine (done)
+2. Tuner (done)
+3. Sheet music to kalimba tabs
+4. Pinterest import (permitted access only)
+5. Accounts, cloud library and progress
